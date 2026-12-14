@@ -40,12 +40,12 @@ form input,form select,form textarea{width:100%}
 </style>
 </head>
 <body>
-<header><h1>كاري داري</h1><p>ابحث عن بيت للكراء في أي مدينة مغربية، أو اعرض بيتك</p></header>
+<header><h1>كاري داري</h1><p>ابحث عن بيت للكراء أو البيع في أي مدينة مغربية، أو اعرض بيتك</p></header>
 <div class="wrap">
  <div class="bar">
   <select id="fReg"><option value="">كل الجهات</option></select>
   <select id="fCity"><option value="">كل المدن</option></select>
-  <select id="fType"><option value="">كراء يومي وشهري</option><option value="m">كراء شهري</option><option value="d">كراء يومي</option></select>
+  <select id="fType"><option value="">كل العروض</option><option value="m">كراء شهري</option><option value="d">كراء يومي</option><option value="s">للبيع</option></select>
   <input id="fMax" type="number" placeholder="أقصى ثمن (درهم)">
   <button class="main" id="addBtn">اعرض بيتك</button>
  </div>
@@ -53,14 +53,16 @@ form input,form select,form textarea{width:100%}
 </div>
 
 <dialog id="addDlg"><form id="addForm" method="dialog">
- <h2>عرض بيت للكراء</h2>
+ <h2>عرض بيت</h2>
+ <label>نوع العرض<select id="kind" name="kind"><option value="rent">للكراء</option><option value="sale">للبيع</option></select></label>
  <label>العنوان<input name="title" required placeholder="شقة مفروشة قرب المركز"></label>
  <label>الجهة<select id="aReg" required><option value="">اختر الجهة</option></select></label>
  <div class="row"><label>المدينة<select name="city" id="aCity" required><option value="">اختر الجهة أولاً</option></select></label>
 </div>
- <p class="muted">املأ الثمن الشهري أو اليومي أو الاثنين معًا</p>
+ <div id="rentBox"><p class="muted">املأ الثمن الشهري أو اليومي أو الاثنين معًا</p>
  <div class="row"><label>الثمن الشهري (درهم)<input name="price" type="number" min="0"></label>
- <label>الثمن اليومي (درهم)<input name="day" type="number" min="0"></label></div>
+ <label>الثمن اليومي (درهم)<input name="day" type="number" min="0"></label></div></div>
+ <div id="saleBox" hidden><label>ثمن البيع (درهم)<input name="sale" type="number" min="0"></label></div>
  <label>الهاتف<input name="phone" type="tel" required placeholder="06..."></label>
  <label>المكونات</label>
  <div class="row"><input name="rooms" type="number" placeholder="عدد الغرف"><input name="baths" type="number" placeholder="الحمامات"></div>
@@ -96,8 +98,8 @@ const REG={
 "كلميم - واد نون":["كلميم","بويزكارن","أباينو","سيدي إفني","الأخصاص","طانطان","الوطية","أسا","الزاك"],
 "العيون - الساقية الحمراء":["العيون","المرسى","بوجدور","طرفاية","أخفنير","السمارة"],
 "الداخلة - وادي الذهب":["الداخلة","بئر كندوز","أوسرد","الكويرة"]};
-function prices(h){const p=[];if(+h.price)p.push(h.price+" درهم / شهر");if(+h.day)p.push(h.day+" درهم / يوم");return p.join(" — ")}
-function ok(h,t,m){const M=+h.price>0&&+h.price<=m,D=+h.day>0&&+h.day<=m;return t==="m"?M:t==="d"?D:(M||D)}
+function prices(h){const p=[];if(+h.sale)p.push("للبيع: "+h.sale+" درهم");if(+h.price)p.push(h.price+" درهم / شهر");if(+h.day)p.push(h.day+" درهم / يوم");return p.join(" — ")}
+function ok(h,t,m){const M=+h.price>0&&+h.price<=m,D=+h.day>0&&+h.day<=m,S=+h.sale>0&&+h.sale<=m;return t==="m"?M:t==="d"?D:t==="s"?S:(M||D||S)}
 function parseLoc(s){s=String(s).trim();const m=s.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);if(m){const a=+m[1],b=+m[2];if(Math.abs(a)<=90&&Math.abs(b)<=180)return{lat:a,lng:b}}const u=s.match(/https:\/\/[^\s"'<>]+/);if(u&&/(google\.[a-z.]+\/maps|maps\.google\.|maps\.app\.goo\.gl|goo\.gl\/maps|maps\.apple\.com|waze\.com)/.test(u[0]))return{url:u[0]};return null}
 const C2R={};for(const r in REG)REG[r].forEach(c=>C2R[c]=r);
 function fill(sel,r,first){sel.replaceChildren(new Option(first,""));(REG[r]||[]).forEach(c=>sel.add(new Option(c,c)))}
@@ -143,16 +145,18 @@ $("addBtn").onclick=async()=>{
 $("save").onclick=async()=>{
  const f=$("addForm");if(!f.reportValidity())return;const F=new FormData(f);
  if(!me){$("msg").textContent="سجّل الدخول أولاً.";return}
- if(!+F.get("price")&&!+F.get("day")){$("msg").textContent="أدخل الثمن الشهري أو اليومي.";return}
+ const S=F.get("kind")==="sale";
+ if(S?!+F.get("sale"):!+F.get("price")&&!+F.get("day")){$("msg").textContent=S?"أدخل ثمن البيع.":"أدخل الثمن الشهري أو اليومي.";return}
  if(!$("pics").files.length){$("msg").textContent="أضف صورة واحدة على الأقل للبيت.";return}
  const L=parseLoc($("loc").value);if($("loc").value.trim()&&!L){$("msg").textContent="رابط الموقع غير صحيح. الصق رابط Google Maps الذي يبدأ بـ https";return}
  $("msg").textContent="جارٍ النشر…";
  const photos=[];for(const p of [...$("pics").files].slice(0,3))photos.push(await shrink(p));
  if(JSON.stringify(photos).length>220000){$("msg").textContent="الصور كبيرة جدًا، اختر صورتين فقط.";return}
  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
- const d={title:F.get("title"),city:F.get("city"),price:+F.get("price")||0,day:+F.get("day")||0,loc:L,phone:F.get("phone"),rooms:F.get("rooms"),baths:F.get("baths"),desc:F.get("desc"),feats:[...f.querySelectorAll("#feats input:checked")].map(i=>i.value),photos,owner:me,at:Date.now()};
- try{await db.doc("listings/"+id).set(d);f.reset();$("msg").textContent="";$("addDlg").close()}catch(e){$("msg").textContent="تعذّر النشر ("+((e&&(e.code||e.message))||"خطأ")+"). أعد المحاولة."}
+ const d={title:F.get("title"),city:F.get("city"),price:S?0:+F.get("price")||0,day:S?0:+F.get("day")||0,sale:S?+F.get("sale"):0,loc:L,phone:F.get("phone"),rooms:F.get("rooms"),baths:F.get("baths"),desc:F.get("desc"),feats:[...f.querySelectorAll("#feats input:checked")].map(i=>i.value),photos,owner:me,at:Date.now()};
+ try{await db.doc("listings/"+id).set(d);f.reset();$("kind").onchange();$("msg").textContent="";$("addDlg").close()}catch(e){$("msg").textContent="تعذّر النشر ("+((e&&(e.code||e.message))||"خطأ")+"). أعد المحاولة."}
 };
+$("kind").onchange=()=>{const S=$("kind").value==="sale";$("saleBox").hidden=!S;$("rentBox").hidden=S};
 $("gps").onclick=()=>{const M=$("locMsg");if(!navigator.geolocation){M.textContent="جهازك لا يسمح بـ GPS هنا، الصق الإحداثيات بدلاً من ذلك.";return}M.textContent="جارٍ تحديد الموقع…";navigator.geolocation.getCurrentPosition(p=>{$("loc").value=p.coords.latitude.toFixed(6)+","+p.coords.longitude.toFixed(6);M.textContent="تم تحديد الموقع ✓"},()=>{M.textContent="تعذّر الوصول إلى GPS. افتح Google Maps، اضغط مطولاً على مكان البيت، ثم «مشاركة» وانسخ الرابط والصقه هنا."},{enableHighAccuracy:true,timeout:15000})};
 $("loc").oninput=()=>{const v=$("loc").value.trim();$("locMsg").textContent=!v?"":parseLoc(v)?"تم التعرف على الموقع ✓":"هذا ليس رابط خريطة. الصق رابط Google Maps الذي يبدأ بـ https"};
 db={doc:p=>({set:d=>setDoc(doc(fs,p),d),delete:()=>deleteDoc(doc(fs,p))})};
