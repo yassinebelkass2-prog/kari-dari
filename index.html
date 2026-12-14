@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>كاري داري</title>
+<meta name="claude:search" content="تطبيق لعرض والبحث عن بيوت وشقق للكراء في مدن المغرب. أصحاب البيوت ينشرون الصور والثمن والمميزات والمكونات، والزبناء يبحثون حسب المدينة والثمن ويتصلون بالمالك. واجهة عربية بألوان زرقاء وصفراء مستوحاة من الزليج.">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FBFAF7;--card:#fff;--ink:#1C2440;--muted:#5d6580;--blue:#2F45B8;--sun:#E3A23B;--line:#e4e2dc;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121624;--card:#1b2033;--ink:#eef0f7;--muted:#a3a9c0;--blue:#7d8ff0;--sun:#f0b85a;--line:#2c3350;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121624;--card:#1b2033;--ink:#eef0f7;--muted:#a3a9c0;--blue:#7d8ff0;--sun:#f0b85a;--line:#2c3350;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Readex Pro",Tahoma,sans-serif;line-height:1.6}
+header{padding:28px 18px 18px;border-bottom:6px solid var(--sun);background:var(--blue);color:#fff}
+header h1{margin:0;font-size:2rem}
+header p{margin:4px 0 0;opacity:.85}
+.wrap{max-width:900px;margin:auto;padding:16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+select,input,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;max-width:100%}
+button{cursor:pointer}
+.main{background:var(--sun);color:#1C2440;border:0;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;text-align:right;padding:0}
+.item img,.ph{width:100%;height:160px;object-fit:cover;display:block;background:var(--line)}
+.item div{padding:10px 12px}
+.price{color:var(--blue);font-weight:700}
+.muted{color:var(--muted);font-size:.9rem}
+dialog{border:0;border-radius:16px;background:var(--card);color:var(--ink);width:min(560px,94vw);max-height:90vh}
+dialog::backdrop{background:#0008}
+form label{display:block;margin-top:10px;font-weight:600}
+form input,form select,form textarea{width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{font-weight:400;margin:0;border:1px solid var(--line);border-radius:20px;padding:4px 10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gal{display:flex;gap:6px;overflow-x:auto}.gal img{height:200px;border-radius:10px}
+.tag{display:inline-block;background:var(--bg);border-radius:20px;padding:2px 10px;margin:2px;font-size:.9rem}
+.empty{text-align:center;padding:40px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><h1>كاري داري</h1><p>ابحث عن بيت للكراء في أي مدينة مغربية، أو اعرض بيتك</p></header>
+<div class="wrap">
+ <div class="bar">
+  <select id="fReg"><option value="">كل الجهات</option></select>
+  <select id="fCity"><option value="">كل المدن</option></select>
+  <select id="fType"><option value="">كراء يومي وشهري</option><option value="m">كراء شهري</option><option value="d">كراء يومي</option></select>
+  <input id="fMax" type="number" placeholder="أقصى ثمن (درهم)">
+  <button class="main" id="addBtn">اعرض بيتك</button>
+ </div>
+ <div id="list" class="grid"></div>
+</div>
+
+<dialog id="addDlg"><form id="addForm" method="dialog">
+ <h2>عرض بيت للكراء</h2>
+ <label>العنوان<input name="title" required placeholder="شقة مفروشة قرب المركز"></label>
+ <label>الجهة<select id="aReg" required><option value="">اختر الجهة</option></select></label>
+ <div class="row"><label>المدينة<select name="city" id="aCity" required><option value="">اختر الجهة أولاً</option></select></label>
+</div>
+ <p class="muted">املأ الثمن الشهري أو اليومي أو الاثنين معًا</p>
+ <div class="row"><label>الثمن الشهري (درهم)<input name="price" type="number" min="0"></label>
+ <label>الثمن اليومي (درهم)<input name="day" type="number" min="0"></label></div>
+ <label>الهاتف<input name="phone" type="tel" required placeholder="06..."></label>
+ <label>المكونات</label>
+ <div class="row"><input name="rooms" type="number" placeholder="عدد الغرف"><input name="baths" type="number" placeholder="الحمامات"></div>
+ <label>المميزات</label><div class="chips" id="feats"></div>
+ <label>موقع البيت على الخريطة</label>
+ <button type="button" id="gps">📍 حدّد موقعي الحالي (GPS)</button>
+ <input id="loc" placeholder="الصق هنا رابط موقع البيت من Google Maps" dir="ltr" style="margin-top:6px">
+ <p id="locMsg" class="muted"></p>
+ <label>الوصف<textarea name="desc" rows="3"></textarea></label>
+ <label>صور البيت (إجباري، حتى 3 صور)<input id="pics" type="file" accept="image/*" multiple required></label>
+ <p id="msg" class="muted"></p>
+ <div class="bar"><button class="main" id="save" type="button">انشر الإعلان</button><button value="x">إلغاء</button></div>
+</form></dialog>
+
+<dialog id="viewDlg"><div id="viewBody"></div><form method="dialog"><button>إغلاق</button></form></dialog>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,setDoc,deleteDoc,collection,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyAY8axRKpbJP2zuw7IWPeHmnsL2HePAb2g",authDomain:"kari-dari.firebaseapp.com",projectId:"kari-dari",storageBucket:"kari-dari.firebasestorage.app",messagingSenderId:"653414449902",appId:"1:653414449902:web:976809fc8125a901cea9ff"});
+const auth=getAuth(app),fs=getFirestore(app);
+const REG={
+"طنجة - تطوان - الحسيمة":["طنجة","أصيلة","كزناية","القصر الصغير","تطوان","مرتيل","المضيق","الفنيدق","واد لو","العرائش","القصر الكبير","شفشاون","باب برد","الجبهة","وزان","الحسيمة","إمزورن","بني بوعياش","تارجيست","أجدير"],
+"الشرق":["وجدة","الناظور","سلوان","العروي","بني أنصار","زايو","رأس الماء","بركان","السعيدية","أحفير","تاوريرت","العيون سيدي ملوك","دبدو","جرسيف","جرادة","عين بني مطهر","الدريوش","ميضار","بن الطيب","بوعرفة","فجيج"],
+"فاس - مكناس":["فاس","مولاي يعقوب","مكناس","مولاي إدريس زرهون","بوفكران","إفران","أزرو","إيموزار كندر","صفرو","المنزل","الحاجب","عين تاوجطات","تازة","تاهلة","أكنول","تاونات","قرية با محمد","غفساي","بولمان","ميسور","أوطاط الحاج"],
+"الرباط - سلا - القنيطرة":["الرباط","سلا","تمارة","الصخيرات","عين عودة","القنيطرة","مهدية","سوق الأربعاء الغرب","سيدي يحيى الغرب","الخميسات","تيفلت","الرماني","والماس","سيدي قاسم","مشرع بلقصيري","سيدي سليمان","سيدي علال التازي"],
+"بني ملال - خنيفرة":["بني ملال","قصبة تادلة","زاوية الشيخ","القصيبة","الفقيه بن صالح","سوق السبت أولاد النمة","أولاد عياد","خريبكة","وادي زم","أبي الجعد","خنيفرة","مريرت","أكلموس","أزيلال","دمنات","أفورار","بين الويدان"],
+"الدار البيضاء - سطات":["الدار البيضاء","المحمدية","عين حرودة","بوزنيقة","بنسليمان","النواصر","دار بوعزة","مديونة","برشيد","الدروة","حد السوالم","سطات","بن أحمد","البروج","الجديدة","أزمور","البئر الجديد","سيدي بنور","الزمامرة","الوليدية"],
+"مراكش - آسفي":["مراكش","تامنصورت","آيت أورير","تحناوت","أمزميز","أوريكا","إمليل","آسفي","جمعة سحيم","سبت جزولة","الصويرة","الديابات","سيدي كاوكي","تمنار","الحنشان","قلعة السراغنة","العطاوية","تملالت","شيشاوة","إمنتانوت","ابن جرير","اليوسفية","الشماعية"],
+"درعة - تافيلالت":["الرشيدية","أرفود","الريصاني","مرزوكة","كلميمة","الريش","ميدلت","إميلشيل","ورزازات","آيت بن حدو","سكورة","تازناخت","زاكورة","أكدز","امحاميد الغزلان","تنغير","بومالن دادس","قلعة مكونة"],
+"سوس - ماسة":["أكادير","إنزكان","آيت ملول","الدشيرة الجهادية","القليعة","أورير","تغازوت","إمسوان","تارودانت","أولاد تايمة","أولوز","تالوين","إغرم","بيوكرى","آيت باها","ماسة","تزنيت","أكلو","ميرلفت","تافراوت","طاطا","أقا","فم الحصن"],
+"كلميم - واد نون":["كلميم","بويزكارن","أباينو","سيدي إفني","الأخصاص","طانطان","الوطية","أسا","الزاك"],
+"العيون - الساقية الحمراء":["العيون","المرسى","بوجدور","طرفاية","أخفنير","السمارة"],
+"الداخلة - وادي الذهب":["الداخلة","بئر كندوز","أوسرد","الكويرة"]};
+function prices(h){const p=[];if(+h.price)p.push(h.price+" درهم / شهر");if(+h.day)p.push(h.day+" درهم / يوم");return p.join(" — ")}
+function ok(h,t,m){const M=+h.price>0&&+h.price<=m,D=+h.day>0&&+h.day<=m;return t==="m"?M:t==="d"?D:(M||D)}
+function parseLoc(s){s=String(s).trim();const m=s.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);if(m){const a=+m[1],b=+m[2];if(Math.abs(a)<=90&&Math.abs(b)<=180)return{lat:a,lng:b}}const u=s.match(/https:\/\/[^\s"'<>]+/);if(u&&/(google\.[a-z.]+\/maps|maps\.google\.|maps\.app\.goo\.gl|goo\.gl\/maps|maps\.apple\.com|waze\.com)/.test(u[0]))return{url:u[0]};return null}
+const C2R={};for(const r in REG)REG[r].forEach(c=>C2R[c]=r);
+function fill(sel,r,first){sel.replaceChildren(new Option(first,""));(REG[r]||[]).forEach(c=>sel.add(new Option(c,c)))}
+const FEATS=["مفروش","واي فاي","مكيف","موقف سيارات","مصعد","شرفة","مطبخ مجهز","قرب النقل"];
+const $=id=>document.getElementById(id);
+Object.keys(REG).forEach(r=>{$("fReg").add(new Option(r,r));$("aReg").add(new Option(r,r))});
+$("fReg").onchange=()=>{fill($("fCity"),$("fReg").value,"كل المدن");render()};
+$("aReg").onchange=()=>fill($("aCity"),$("aReg").value,"اختر المدينة");
+$("fType").onchange=render;
+FEATS.forEach(f=>{const l=document.createElement("label");const i=document.createElement("input");i.type="checkbox";i.value=f;l.append(i," "+f);$("feats").append(l)});
+let db=null,me=null,all=[];
+function el(t,txt,cls){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
+function safeImg(s){return typeof s==="string"&&s.startsWith("data:image/jpeg")?s:null}
+function render(){
+ const rg=$("fReg").value,c=$("fCity").value,t=$("fType").value,m=+$("fMax").value||Infinity,L=$("list");L.replaceChildren();
+ const r=all.filter(h=>(!rg||C2R[h.city]===rg)&&(!c||h.city===c)&&ok(h,t,m));
+ if(!r.length){L.append(el("p",db?"لا توجد إعلانات بعد هنا. كن أول من يعرض بيته.":"جارٍ التحميل…","empty"));return}
+ r.forEach(h=>{const b=el("button",null,"item");const src=safeImg(h.photos?.[0]);
+  if(src){const i=el("img");i.src=src;i.alt="";b.append(i)}else b.append(el("span",null,"ph"));
+  const d=el("div");d.append(el("strong",h.title),el("div",prices(h),"price"),el("div",(h.loc?"📍 ":"")+h.city+(h.area?" – "+h.area:""),"muted"));
+  b.append(d);b.onclick=()=>show(h);L.append(b)});
+}
+function show(h){
+ const v=$("viewBody");v.replaceChildren();const g=el("div",null,"gal");
+ (h.photos||[]).map(safeImg).filter(Boolean).forEach(s=>{const i=el("img");i.src=s;i.alt="";g.append(i)});
+ v.append(g,el("h2",h.title),el("p",prices(h),"price"),el("p",h.city+(h.area?" – "+h.area:""),"muted"));
+ if(h.rooms||h.baths)v.append(el("p",`الغرف: ${h.rooms||"-"} · الحمامات: ${h.baths||"-"}`));
+ const t=el("div");(h.feats||[]).forEach(f=>t.append(el("span",f,"tag")));v.append(t);
+ if(h.desc)v.append(el("p",h.desc));
+ const ph=String(h.phone||"").replace(/[^\d+]/g,"");
+ if(ph){const a=el("a","اتصل بالمالك: "+ph);a.href="tel:"+ph;v.append(a)}
+ const G=h.loc||null;const href=G&&typeof G.url==="string"&&G.url.startsWith("https://")?G.url:G&&isFinite(G.lat)&&isFinite(G.lng)?"https://www.google.com/maps?q="+(+G.lat)+","+(+G.lng):null;
+ if(href){const a=el("a","📍 عرض موقع البيت على الخريطة");a.href=href;a.target="_blank";a.rel="noopener";v.append(el("br"),a)}
+ if(me&&h.owner===me){const d=el("button","حذف إعلاني");d.onclick=async()=>{await db.doc("listings/"+h.id).delete();$("viewDlg").close()};v.append(el("br"),d)}
+ $("viewDlg").showModal();
+}
+function shrink(file){return new Promise(res=>{const img=new Image();img.onload=()=>{const k=Math.min(1,600/img.width),c=document.createElement("canvas");c.width=img.width*k;c.height=img.height*k;c.getContext("2d").drawImage(img,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.5))};img.src=URL.createObjectURL(file)})}
+$("fCity").onchange=render;$("fMax").oninput=render;
+$("addBtn").onclick=async()=>{
+ if(!me){try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){alert("تعذّر تسجيل الدخول: "+(e.code||e.message));return}}
+ $("msg").textContent="";$("addDlg").showModal();
+};
+$("save").onclick=async()=>{
+ const f=$("addForm");if(!f.reportValidity())return;const F=new FormData(f);
+ if(!me){$("msg").textContent="سجّل الدخول أولاً.";return}
+ if(!+F.get("price")&&!+F.get("day")){$("msg").textContent="أدخل الثمن الشهري أو اليومي.";return}
+ if(!$("pics").files.length){$("msg").textContent="أضف صورة واحدة على الأقل للبيت.";return}
+ const L=parseLoc($("loc").value);if($("loc").value.trim()&&!L){$("msg").textContent="رابط الموقع غير صحيح. الصق رابط Google Maps الذي يبدأ بـ https";return}
+ $("msg").textContent="جارٍ النشر…";
+ const photos=[];for(const p of [...$("pics").files].slice(0,3))photos.push(await shrink(p));
+ if(JSON.stringify(photos).length>220000){$("msg").textContent="الصور كبيرة جدًا، اختر صورتين فقط.";return}
+ const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ const d={title:F.get("title"),city:F.get("city"),price:+F.get("price")||0,day:+F.get("day")||0,loc:L,phone:F.get("phone"),rooms:F.get("rooms"),baths:F.get("baths"),desc:F.get("desc"),feats:[...f.querySelectorAll("#feats input:checked")].map(i=>i.value),photos,owner:me,at:Date.now()};
+ try{await db.doc("listings/"+id).set(d);f.reset();$("msg").textContent="";$("addDlg").close()}catch(e){$("msg").textContent="تعذّر النشر ("+((e&&(e.code||e.message))||"خطأ")+"). أعد المحاولة."}
+};
+$("gps").onclick=()=>{const M=$("locMsg");if(!navigator.geolocation){M.textContent="جهازك لا يسمح بـ GPS هنا، الصق الإحداثيات بدلاً من ذلك.";return}M.textContent="جارٍ تحديد الموقع…";navigator.geolocation.getCurrentPosition(p=>{$("loc").value=p.coords.latitude.toFixed(6)+","+p.coords.longitude.toFixed(6);M.textContent="تم تحديد الموقع ✓"},()=>{M.textContent="تعذّر الوصول إلى GPS. افتح Google Maps، اضغط مطولاً على مكان البيت، ثم «مشاركة» وانسخ الرابط والصقه هنا."},{enableHighAccuracy:true,timeout:15000})};
+$("loc").oninput=()=>{const v=$("loc").value.trim();$("locMsg").textContent=!v?"":parseLoc(v)?"تم التعرف على الموقع ✓":"هذا ليس رابط خريطة. الصق رابط Google Maps الذي يبدأ بـ https"};
+db={doc:p=>({set:d=>setDoc(doc(fs,p),d),delete:()=>deleteDoc(doc(fs,p))})};
+render();
+onAuthStateChanged(auth,u=>{me=u?u.uid:null});
+onSnapshot(collection(fs,"listings"),q=>{all=q.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>b.at-a.at);render()},e=>{$("list").textContent="تعذّر تحميل الإعلانات: "+e.code});
+</script>
+</body>
+</html>
